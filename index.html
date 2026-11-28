@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Campus shuttle seat request system for peak-hour routes, live seat selection, booking confirmation, and cancellation.">
+    <title>Campus Shuttle — Seat Request &amp; Dispatch System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231D4ED8'/><path d='M8 10h16a2 2 0 0 1 2 2v8a1 1 0 0 1-1 1h-1.5a2.5 2.5 0 0 1-5 0h-5a2.5 2.5 0 0 1-5 0H7a1 1 0 0 1-1-1v-8a2 2 0 0 1 2-2Zm1 3v4h14v-4H9Z' fill='white'/></svg>">
+</head>
+<body>
+    <a class="skip-link" href="#mainContent">Skip to content</a>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-header">
+            <div class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="5" width="18" height="12" rx="2"/>
+                    <path d="M3 11h18"/>
+                    <path d="M9 5v6"/>
+                    <path d="M15 5v6"/>
+                    <circle cx="7.5" cy="17" r="2"/>
+                    <circle cx="16.5" cy="17" r="2"/>
+                </svg>
+            </div>
+            <div class="brand-copy">
+                <span class="brand-name">CampusShuttle</span>
+                <span class="brand-subtitle">Transit Dispatch</span>
+            </div>
+        </div>
+
+        <ul class="nav-links" id="navLinks">
+            <li class="active" data-page="dashboard">
+                <a href="#dashboard" data-nav="dashboard" aria-current="page">
+                    <i class="fas fa-grip-horizontal" aria-hidden="true"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li data-page="routes">
+                <a href="#routes" data-nav="routes">
+                    <i class="fas fa-route" aria-hidden="true"></i>
+                    <span>Routes &amp; Schedules</span>
+                </a>
+            </li>
+            <li data-page="book">
+                <a href="#book" data-nav="book">
+                    <i class="fas fa-ticket-alt" aria-hidden="true"></i>
+                    <span>Book a Seat</span>
+                </a>
+            </li>
+            <li data-page="mybookings">
+                <a href="#mybookings" data-nav="mybookings">
+                    <i class="fas fa-list-ul" aria-hidden="true"></i>
+                    <span>My Bookings</span>
+                    <span class="nav-badge" id="navPendingCount" aria-label="Pending requests">0</span>
+                </a>
+            </li>
+            <li data-page="admin">
+                <a href="#admin" data-nav="admin">
+                    <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                    <span>Dispatch Admin</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="service-status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Peak Schedule Active</span>
+            </div>
+            <p class="copyright">&copy; 2026 CampusShuttle</p>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <!-- Sticky Top Bar -->
+        <header class="top-bar">
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+                <i class="fas fa-bars" aria-hidden="true"></i>
+            </button>
+            <div class="top-bar-title">
+                <h1 id="pageTitle">Dashboard</h1>
+                <span class="top-bar-date" id="todayDateLabel"></span>
+            </div>
+            <div class="top-bar-right">
+                <button type="button" class="btn btn-primary btn-sm top-cta" onclick="navigateTo('book')">
+                    <i class="fas fa-plus" aria-hidden="true"></i>
+                    <span>Request seat</span>
+                </button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch color theme" title="Toggle theme">
+                    <i class="fas fa-moon" id="themeIcon" aria-hidden="true"></i>
+                </button>
+                <div class="user-chip" title="Student Portal">
+                    <span class="user-avatar" aria-hidden="true">ST</span>
+                    <span class="user-label">Student</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Toast Notification Container -->
+        <div class="toast-container" id="toastContainer" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+        <!-- ==================== DASHBOARD PAGE ==================== -->
+        <section class="page active" id="page-dashboard" aria-labelledby="pageTitle">
+            <!-- Transit Dispatch Overview Strip -->
+            <div class="dispatch-banner" data-enter>
+                <div class="dispatch-copy">
+                    <span class="dispatch-tag">
+                        <span class="live-indicator" aria-hidden="true"></span>
+                        Campus Mobility Operations
+                    </span>
+                    <h2 class="dispatch-headline">Reserve peak-hour shuttle seats before boarding</h2>
+                    <p class="dispatch-desc">View live cabin capacity across campus corridors, pick your seat on the shuttle floorplan, and confirm or cancel reservations in seconds.</p>
+                    <div class="dispatch-actions">
+                        <button type="button" class="btn btn-primary" onclick="navigateTo('book')">
+                            <i class="fas fa-ticket-alt" aria-hidden="true"></i>
+                            <span>Request a seat</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="navigateTo('routes')">
+                            <i class="fas fa-route" aria-hidden="true"></i>
+                            <span>Browse schedules</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contrasting Next Departure Telemetry Card (MotionSites Axle-style widget) -->
+                <div class="next-departure-card" id="nextDepartureCard">
+                    <!-- Filled dynamically -->
+                </div>
+            </div>
+
+            <!-- Summary Metric Cards (Spotlight border-only tracking) -->
+            <div class="summary-cards">
+                <div class="metric-card spotlight-card" tabindex="0">
+                    <div class="metric-head">
+                        <span class="metric-label">Active Routes</span>
+                        <span class="metric-icon neutral"><i class="fas fa-route" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="metric-value-row">
+                        <strong class="metric-value counter" id="totalRoutes">4</strong>
+                        <span class="metric-meta" id="totalSlotsMeta">16 daily runs</span>
+                    </div>
+                </div>
+                <div class="metric-card spotlight-card" tabindex="0">
+                    <div class="metric-head">
+                        <span class="metric-label">Confirmed Seats</span>
+                        <span class="metric-icon success"><i class="fas fa-check" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="metric-value-row">
+                        <strong class="metric-value counter" id="confirmedBookings">2</strong>
+                        <span class="metric-meta">Ready to board</span>
+                    </div>
+                </div>
+                <div class="metric-card spotlight-card" tabindex="0">
+                    <div class="metric-head">
+                        <span class="metric-label">Pending Requests</span>
+                        <span class="metric-icon warning"><i class="fas fa-clock" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="metric-value-row">
+                        <strong class="metric-value counter" id="pendingBookings">2</strong>
+                        <span class="metric-meta">Awaiting dispatch</span>
+                    </div>
+                </div>
+                <div class="metric-card spotlight-card" tabindex="0">
+                    <div class="metric-head">
+                        <span class="metric-label">Cancelled</span>
+                        <span class="metric-icon danger"><i class="fas fa-ban" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="metric-value-row">
+                        <strong class="metric-value counter" id="cancelledBookings">1</strong>
+                        <span class="metric-meta">Seats released</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seat Availability & Recent Bookings -->
+            <div class="dashboard-grid">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-chart-bar" aria-hidden="true"></i> Corridor Seat Capacity</h2>
+                        <span class="panel-meta">Live occupancy</span>
+                    </div>
+                    <div class="panel-body" id="availabilityChart">
+                        <!-- Filled dynamically -->
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-history" aria-hidden="true"></i> Recent Seat Requests</h2>
+                        <button type="button" class="text-link-btn" onclick="navigateTo('mybookings')">View all</button>
+                    </div>
+                    <div class="panel-body animated-list-shell">
+                        <div class="animated-list-viewport" id="recentBookings" aria-label="Recent booking requests">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Peak Hours Timetable Strip -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-bolt" aria-hidden="true"></i> Peak Hour Departures</h2>
+                    <span class="panel-meta">High-demand campus intervals</span>
+                </div>
+                <div class="panel-body" id="peakHoursPanel">
+                    <!-- Filled dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ROUTES PAGE ==================== -->
+        <section class="page" id="page-routes" aria-label="Routes and Schedules">
+            <div class="page-toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <label for="routeSearch" class="sr-only">Search routes or stops</label>
+                    <input type="text" id="routeSearch" placeholder="Search routes, origins, or stops...">
+                </div>
+
+                <!-- ReactBits PillNav Time-of-Day Filter -->
+                <div class="pill-nav" id="routeTimePillNav" role="tablist" aria-label="Filter departures by time of day">
+                    <div class="pill-nav__glider" aria-hidden="true"></div>
+                    <button type="button" class="pill-nav__item active" role="tab" aria-selected="true" data-value="all">All times</button>
+                    <button type="button" class="pill-nav__item" role="tab" aria-selected="false" data-value="morning">Morning</button>
+                    <button type="button" class="pill-nav__item" role="tab" aria-selected="false" data-value="afternoon">Afternoon</button>
+                    <button type="button" class="pill-nav__item" role="tab" aria-selected="false" data-value="evening">Evening</button>
+                    <div class="pill-nav__ink" aria-hidden="true">
+                        <span class="pill-nav__ink-item" data-value="all">All times</span>
+                        <span class="pill-nav__ink-item" data-value="morning">Morning</span>
+                        <span class="pill-nav__ink-item" data-value="afternoon">Afternoon</span>
+                        <span class="pill-nav__ink-item" data-value="evening">Evening</span>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label for="routeFilter" class="sr-only">Filter by availability</label>
+                    <select id="routeFilter">
+                        <option value="all">All Availability</option>
+                        <option value="available">Seats Open</option>
+                        <option value="peak">Peak Slots Only</option>
+                        <option value="full">Fully Booked</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="routes-grid" id="routesGrid">
+                <!-- Filled dynamically -->
+            </div>
+        </section>
+
+        <!-- ==================== BOOK A SEAT PAGE ==================== -->
+        <section class="page" id="page-book" aria-label="Book a Shuttle Seat">
+            <div class="booking-workspace">
+                <div class="panel form-panel">
+                    <div class="form-head">
+                        <div class="form-head-top">
+                            <div>
+                                <h2>Request a Shuttle Seat</h2>
+                                <p>Complete passenger details, choose a departure window, and select your seat.</p>
+                            </div>
+                            <span class="mono-tag" id="bookingDraftBadge">Step 1 of 3</span>
+                        </div>
+
+                        <!-- ReactBits Concentric Stepper -->
+                        <div class="stepper-well" role="list" aria-label="Booking progress">
+                            <div class="stepper-glider" id="stepperGlider" aria-hidden="true"></div>
+                            <div class="stepper-item active" data-step="1" role="listitem">
+                                <span class="stepper-num">1</span>
+                                <span class="stepper-text">Passenger</span>
+                            </div>
+                            <div class="stepper-item" data-step="2" role="listitem">
+                                <span class="stepper-num">2</span>
+                                <span class="stepper-text">Route &amp; Seat</span>
+                            </div>
+                            <div class="stepper-item" data-step="3" role="listitem">
+                                <span class="stepper-num">3</span>
+                                <span class="stepper-text">Confirm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="bookingForm" novalidate>
+                        <div class="form-section-title">
+                            <h3>Passenger Information</h3>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentName">Full Name <span class="req" aria-hidden="true">*</span></label>
+                                <input type="text" id="studentName" name="studentName" autocomplete="name" placeholder="e.g., Aarav Sharma" required aria-describedby="err-studentName">
+                                <span class="error-msg" id="err-studentName" role="alert"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentId">Student ID <span class="req" aria-hidden="true">*</span></label>
+                                <input type="text" id="studentId" name="studentId" placeholder="e.g., STU-2026-001" required aria-describedby="err-studentId">
+                                <span class="error-msg" id="err-studentId" role="alert"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentEmail">University Email <span class="req" aria-hidden="true">*</span></label>
+                                <input type="email" id="studentEmail" name="studentEmail" autocomplete="email" placeholder="you@university.edu" required aria-describedby="err-studentEmail">
+                                <span class="error-msg" id="err-studentEmail" role="alert"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentPhone">Phone Number (optional)</label>
+                                <input type="tel" id="studentPhone" name="studentPhone" autocomplete="tel" inputmode="numeric" placeholder="10-digit mobile number" aria-describedby="err-studentPhone">
+                                <span class="error-msg" id="err-studentPhone" role="alert"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-section-title">
+                            <h3>Route &amp; Schedule</h3>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="selectRoute">Shuttle Route <span class="req" aria-hidden="true">*</span></label>
+                                <select id="selectRoute" name="selectRoute" required aria-describedby="err-selectRoute">
+                                    <option value="">Choose a route</option>
+                                </select>
+                                <span class="error-msg" id="err-selectRoute" role="alert"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="travelDate">Travel Date <span class="req" aria-hidden="true">*</span></label>
+                                <input type="date" id="travelDate" name="travelDate" required aria-describedby="err-travelDate">
+                                <span class="error-msg" id="err-travelDate" role="alert"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="selectSlot">Departure Time Slot <span class="req" aria-hidden="true">*</span></label>
+                            <select id="selectSlot" name="selectSlot" required aria-describedby="err-selectSlot">
+                                <option value="">Choose a time slot</option>
+                            </select>
+                            <span class="error-msg" id="err-selectSlot" role="alert"></span>
+                        </div>
+
+                        <!-- Live Seat Occupancy Gauge -->
+                        <div class="seat-indicator" id="seatIndicator" style="display:none;">
+                            <div class="seat-indicator-top">
+                                <div>
+                                    <span class="seat-label">Remaining Cabin Seats</span>
+                                    <div class="seat-figures">
+                                        <span class="seat-count" id="seatCount">0</span>
+                                        <span class="seat-total" id="seatTotal">/ 0</span>
+                                    </div>
+                                </div>
+                                <span class="peak-badge" id="peakBadge" style="display:none;">Peak Hour</span>
+                            </div>
+                            <div class="seat-bar">
+                                <div class="seat-bar-fill" id="seatBarFill"></div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Shuttle Cabin Floorplan -->
+                        <div class="seat-map-wrapper" id="seatMapWrapper" style="display:none;">
+                            <div class="seat-map-head">
+                                <h3>Cabin Seat Picker</h3>
+                                <span class="selected-seat-readout" id="selectedSeatReadout">Select an open seat</span>
+                            </div>
+                            <div class="seat-map-legend">
+                                <span><span class="legend-box available" aria-hidden="true"></span> Open</span>
+                                <span><span class="legend-box booked" aria-hidden="true"></span> Occupied</span>
+                                <span><span class="legend-box selected" aria-hidden="true"></span> Selected</span>
+                            </div>
+                            <div class="cabin-shell">
+                                <div class="cabin-front">
+                                    <span><i class="fas fa-steering-wheel" aria-hidden="true"></i> Driver</span>
+                                    <span>Front Door <i class="fas fa-door-open" aria-hidden="true"></i></span>
+                                </div>
+                                <div class="seat-map" id="seatMap" role="group" aria-label="Shuttle seats">
+                                    <!-- Filled dynamically -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="specialNotes">Accessibility or Boarding Notes (optional)</label>
+                            <textarea id="specialNotes" name="specialNotes" rows="2" placeholder="Wheelchair space, boarding stop preference, or equipment notes"></textarea>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                                <span>Submit seat request</span>
+                            </button>
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-undo" aria-hidden="true"></i>
+                                <span>Clear form</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right Context Summary Rail -->
+                <aside class="panel booking-summary-rail" aria-label="Trip Summary">
+                    <div class="panel-header">
+                        <h2>Trip Summary</h2>
+                        <span class="panel-meta">Live preview</span>
+                    </div>
+                    <div class="panel-body" id="tripSummaryPanel">
+                        <!-- Filled dynamically -->
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- ==================== MY BOOKINGS PAGE ==================== -->
+        <section class="page" id="page-mybookings" aria-label="My Bookings">
+            <div class="page-toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <label for="bookingSearch" class="sr-only">Search bookings</label>
+                    <input type="text" id="bookingSearch" placeholder="Search by booking ID, student, seat, or route...">
+                </div>
+
+                <!-- ReactBits PillNav Status Filter -->
+                <div class="pill-nav" id="bookingStatusPillNav" role="tablist" aria-label="Filter bookings by status">
+                    <div class="pill-nav__glider" aria-hidden="true"></div>
+                    <button type="button" class="pill-nav__item active" role="tab" aria-selected="true" data-value="all">All</button>
+                    <button type="button" class="pill-nav__item" role="tab" aria-selected="false" data-value="confirmed">Confirmed</button>
+                    <button type="button" class="pill-nav__item" role="tab" aria-selected="false" data-value="pending">Pending</button>
+                    <button type="button" class="pill-nav__item" role="tab" aria-selected="false" data-value="cancelled">Cancelled</button>
+                    <div class="pill-nav__ink" aria-hidden="true">
+                        <span class="pill-nav__ink-item" data-value="all">All</span>
+                        <span class="pill-nav__ink-item" data-value="confirmed">Confirmed</span>
+                        <span class="pill-nav__ink-item" data-value="pending">Pending</span>
+                        <span class="pill-nav__ink-item" data-value="cancelled">Cancelled</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel table-panel" id="bookingsTablePanel">
+                <div class="table-responsive">
+                    <table class="data-table" id="bookingsTable">
+                        <thead>
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Passenger</th>
+                                <th>Route</th>
+                                <th>Departure</th>
+                                <th>Seat</th>
+                                <th>Travel Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsBody">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="empty-state panel" id="noBookings" style="display:none;">
+                <h2 id="emptyStateTitle">No matching bookings</h2>
+                <p id="emptyStateDesc">No seat requests match your active search or status filter.</p>
+                <div class="empty-actions">
+                    <button type="button" class="btn btn-secondary" id="clearBookingFiltersBtn" onclick="clearBookingFilters()">
+                        <i class="fas fa-filter" aria-hidden="true"></i>
+                        <span>Reset filters</span>
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="navigateTo('book')">
+                        <i class="fas fa-plus" aria-hidden="true"></i>
+                        <span>Request a seat</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ADMIN PAGE ==================== -->
+        <section class="page" id="page-admin" aria-label="Dispatch Admin">
+            <div class="admin-grid">
+                <!-- Manage Routes -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-route" aria-hidden="true"></i> Manage Routes</h2>
+                        <span class="panel-meta" id="adminRouteCount">0 routes</span>
+                    </div>
+                    <div class="panel-body">
+                        <form id="routeForm" class="compact-form">
+                            <div class="form-group">
+                                <label for="routeName">Route Name <span class="req" aria-hidden="true">*</span></label>
+                                <input type="text" id="routeName" placeholder="e.g., Main Campus Express" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="routeFrom">Origin <span class="req" aria-hidden="true">*</span></label>
+                                    <input type="text" id="routeFrom" placeholder="e.g., North Gate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="routeTo">Destination <span class="req" aria-hidden="true">*</span></label>
+                                    <input type="text" id="routeTo" placeholder="e.g., South Campus" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="routeStops">Stops (comma-separated)</label>
+                                <input type="text" id="routeStops" placeholder="Library, Student Center, Engineering Block">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fas fa-plus" aria-hidden="true"></i>
+                                <span>Add route</span>
+                            </button>
+                        </form>
+                        <div class="admin-list" id="adminRouteList">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manage Time Slots -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-clock" aria-hidden="true"></i> Manage Time Slots</h2>
+                        <span class="panel-meta" id="adminSlotCount">0 slots</span>
+                    </div>
+                    <div class="panel-body">
+                        <form id="slotForm" class="compact-form">
+                            <div class="form-group">
+                                <label for="slotRoute">Assigned Route <span class="req" aria-hidden="true">*</span></label>
+                                <select id="slotRoute" required>
+                                    <option value="">Select route</option>
+                                </select>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="slotDepart">Departure <span class="req" aria-hidden="true">*</span></label>
+                                    <input type="time" id="slotDepart" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="slotArrive">Arrival <span class="req" aria-hidden="true">*</span></label>
+                                    <input type="time" id="slotArrive" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="slotSeats">Seat Capacity <span class="req" aria-hidden="true">*</span></label>
+                                    <input type="number" id="slotSeats" min="4" max="60" placeholder="e.g., 28" required>
+                                </div>
+                                <div class="form-group checkbox-align">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="slotPeak">
+                                        <span>Peak hour slot</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fas fa-plus" aria-hidden="true"></i>
+                                <span>Add time slot</span>
+                            </button>
+                        </form>
+                        <div class="admin-list" id="adminSlotList">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manage All Booking Requests -->
+                <div class="panel full-width">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-clipboard-list" aria-hidden="true"></i> Dispatch Booking Queue</h2>
+                        <div class="panel-actions">
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="resetDemoData()">
+                                <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                                <span>Reset sample data</span>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success" onclick="confirmAllPending()">
+                                <i class="fas fa-check-double" aria-hidden="true"></i>
+                                <span>Confirm all pending</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Passenger</th>
+                                    <th>Student ID</th>
+                                    <th>Route</th>
+                                    <th>Departure</th>
+                                    <th>Seat</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminBookingsBody">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Confirm Action</h2>
+                <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close dialog">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <p>Are you sure you want to proceed?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Keep as is</button>
+                <button type="button" class="btn btn-primary" id="modalConfirmBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Confirmation Boarding Pass Modal -->
+    <div class="modal-overlay" id="receiptOverlay" role="dialog" aria-modal="true" aria-labelledby="receiptTitle" aria-hidden="true">
+        <div class="modal receipt-modal">
+            <div class="modal-header receipt-header">
+                <h2 id="receiptTitle"><i class="fas fa-ticket-alt" aria-hidden="true"></i> Shuttle Boarding Pass</h2>
+                <button type="button" class="modal-close" onclick="closeReceipt()" aria-label="Close boarding pass">&times;</button>
+            </div>
+            <div class="modal-body" id="receiptBody">
+                <!-- Filled dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeReceipt()">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print" aria-hidden="true"></i>
+                    <span>Print pass</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
